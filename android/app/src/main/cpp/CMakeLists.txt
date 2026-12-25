@@ -3,10 +3,10 @@ project(core_tun2socks C)
 
 set(THIRD_PARTY_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party")
 set(HEV_DIR "${THIRD_PARTY_DIR}/hev-socks5-tunnel")
-set(LWIP_DIR "${THIRD_PARTY_DIR}/lwip")
+set(LWIP_DIR "${HEV_DIR}/third-part/lwip")
 
-if(EXISTS "${HEV_DIR}/third-part/lwip/src/include")
-    set(LWIP_DIR "${HEV_DIR}/third-part/lwip")
+if(NOT EXISTS "${LWIP_DIR}/src/include/lwip/init.h")
+    message(FATAL_ERROR "Missing lwip headers at ${LWIP_DIR}/src/include/lwip/init.h; check hev-socks5-tunnel submodules")
 endif()
 
 file(GLOB_RECURSE HEV_SRC "${HEV_DIR}/src/*.c")
