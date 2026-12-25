@@ -8,6 +8,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
+        manifestPlaceholders["applicationName"] = "android.app.Application"
         applicationId = "com.example.appexp_dart"
         minSdk = 24
         targetSdk = 35
