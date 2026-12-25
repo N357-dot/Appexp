@@ -5,12 +5,15 @@ set(THIRD_PARTY_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party")
 set(HEV_DIR "${THIRD_PARTY_DIR}/hev-socks5-tunnel")
 set(LWIP_DIR "${THIRD_PARTY_DIR}/lwip")
 
+if(EXISTS "${HEV_DIR}/third-part/lwip/src/include")
+    set(LWIP_DIR "${HEV_DIR}/third-part/lwip")
+endif()
+
 file(GLOB_RECURSE HEV_SRC "${HEV_DIR}/src/*.c")
 list(FILTER HEV_SRC EXCLUDE REGEX ".*/main\\.c$")
 
 file(GLOB_RECURSE LWIP_SRC
         "${LWIP_DIR}/src/core/*.c"
-        "${LWIP_DIR}/src/api/*.c"
         "${LWIP_DIR}/src/netif/*.c"
 )
 
@@ -23,6 +26,7 @@ add_library(core_tun2socks SHARED
 target_include_directories(core_tun2socks PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
         ${HEV_DIR}/src
+        ${HEV_DIR}/third-part/hev-task-system/src
         ${LWIP_DIR}/src/include
 )
 
