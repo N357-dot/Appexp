@@ -62,8 +62,21 @@ jobs:
           channel: stable
       - name: Prepare Flutter & local.properties
         run: |
-         flutter pub get
-         printf "sdk.dir=%s\nflutter.sdk=%s\n" "${ANDROID_HOME:-$ANDROID_SDK_ROOT}" "$(which flutter | xargs dirname | xargs dirname)" > android/local.properties
+            pwd
+            ls -la
+            if [ -f pubspec.yaml ]; then
+              PUBSPEC_DIR="."
+            elif [ -f Appexp/pubspec.yaml ]; then
+              PUBSPEC_DIR="Appexp"
+            else
+              echo "pubspec.yaml not found"
+              exit 1
+            fi
+            flutter --suppress-analytics pub get --directory "$PUBSPEC_DIR"
+            SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+            FLUTTER_SDK="$(dirname "$(dirname "$(readlink -f "$(which flutter)")")")"
+            printf "sdk.dir=%s\nflutter.sdk=%s\n" "$SDK_DIR" "$FLUTTER_SDK" > "$PUBSPEC_DIR/android/local.properties"
+            cat "$PUBSPEC_DIR/android/local.properties"
 
       - name: Build APK
         working-directory: android
