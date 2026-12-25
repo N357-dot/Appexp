@@ -1,0 +1,42 @@
+name: Build Android APK with Native TUN
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Fetch hev-socks5-tunnel
+        run: |
+          mkdir -p android/app/src/main/cpp/third_party
+          if [ ! -d android/app/src/main/cpp/third_party/hev-socks5-tunnel ]; then
+            git clone --depth 1 https://github.com/heiher/hev-socks5-tunnel.git \
+              android/app/src/main/cpp/third_party/hev-socks5-tunnel
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Build APK
+        run: |
+          cd android
+          ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: appexp-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
