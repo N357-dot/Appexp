@@ -1,23 +1,29 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(core_tun2socks C)
 
-set(HEV_DIR ${CMAKE_CURRENT_SOURCE_DIR}/third_party/hev-socks5-tunnel)
+set(THIRD_PARTY_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party")
+set(HEV_DIR "${THIRD_PARTY_DIR}/hev-socks5-tunnel")
+set(LWIP_DIR "${THIRD_PARTY_DIR}/lwip")
 
-# Собираем исходники hev-socks5-tunnel (список .c файлов сверь с актуальной веткой репозитория)
-file(GLOB_RECURSE HEV_SRC
-        "${HEV_DIR}/src/*.c"
-)
-# Исключаем отдельный main.c, если он есть в репозитории движка
+file(GLOB_RECURSE HEV_SRC "${HEV_DIR}/src/*.c")
 list(FILTER HEV_SRC EXCLUDE REGEX ".*/main\\.c$")
+
+file(GLOB_RECURSE LWIP_SRC
+        "${LWIP_DIR}/src/core/*.c"
+        "${LWIP_DIR}/src/api/*.c"
+        "${LWIP_DIR}/src/netif/*.c"
+)
 
 add_library(core_tun2socks SHARED
         jni_bridge.c
         ${HEV_SRC}
+        ${LWIP_SRC}
 )
 
 target_include_directories(core_tun2socks PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
         ${HEV_DIR}/src
+        ${LWIP_DIR}/src/include
 )
 
 find_library(log-lib log)

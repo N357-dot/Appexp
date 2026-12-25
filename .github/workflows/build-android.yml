@@ -23,6 +23,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          submodules : recursive
 
       - name: Setup Android SDK & NDK
         run: |
