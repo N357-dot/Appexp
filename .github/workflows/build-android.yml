@@ -62,9 +62,10 @@ jobs:
           channel: stable
 
       - name: Build APK
+        working-directory: android
         run: |
-          cd android
-          ./gradlew :app:assembleDebug --stacktrace
+            hmod +x ./gradlew
+            /gradlew :app:assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
