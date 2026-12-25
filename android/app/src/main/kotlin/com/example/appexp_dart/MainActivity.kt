@@ -3,91 +3,72 @@ package com.example.appexp_dart
 import android.app.Activity
 import android.content.Intent
 import android.net.VpnService
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import com.example.appexp_dart.vpn.CoreVpnService
-import io.flutter.embedding.android.FlutterActivity
-import io.flutter.embedding.engine.FlutterEngine
-import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity() {
+class MainActivity : ComponentActivity() {
 
-    companion object {
-        private const val CHANNEL = "com.example.appexp/vpn"
-        private const val REQ_VPN_PREPARE = 9001
-    }
+    private var onPrepareFinished: ((Boolean) -> Unit)? = null
 
-    private var pendingPrepareResult: MethodChannel.Result? = null
-
-    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
-        super.configureFlutterEngine(flutterEngine)
-
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "prepare" -> {
-                        val intent = VpnService.prepare(this)
-                        if (intent == null) {
-                            result.success(true)
-                        } else {
-                            if (pendingPrepareResult != null) {
-                                result.error("BUSY", "VPN prepare already in progress", null)
-                                return@setMethodCallHandler
-                            }
-                            pendingPrepareResult = result
-                            @Suppress("DEPRECATION")
-                            startActivityForResult(intent, REQ_VPN_PREPARE)
-                        }
-                    }
-
-                    "startVpn" -> {
-                        val host = call.argument<String>("host").orEmpty()
-                        val port = call.argument<Int>("tunnelPort") ?: 7443
-                        val token = call.argument<String>("token").orEmpty()
-                        val strategy = call.argument<String>("strategy") ?: "split_hello"
-                        val splitPos = call.argument<Int>("splitPos") ?: 2
-                        val dropQuic = call.argument<Boolean>("dropQuic") ?: true
-
-                        if (host.isBlank()) {
-                            result.error("BAD_ARGS", "host is required", null)
-                            return@setMethodCallHandler
-                        }
-
-                        val intent = Intent(this, CoreVpnService::class.java).apply {
-                            action = CoreVpnService.ACTION_START
-                            putExtra(CoreVpnService.EXTRA_SERVER_HOST, host)
-                            putExtra(CoreVpnService.EXTRA_TUNNEL_PORT, port)
-                            putExtra(CoreVpnService.EXTRA_TOKEN, token)
-                            putExtra(CoreVpnService.EXTRA_STRATEGY, strategy)
-                            putExtra(CoreVpnService.EXTRA_SPLIT_POS, splitPos)
-                            putExtra(CoreVpnService.EXTRA_DROP_QUIC, dropQuic)
-                        }
-
-                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                            startForegroundService(intent)
-                        } else {
-                            startService(intent)
-                        }
-                        result.success(null)
-                    }
-
-                    "stopVpn" -> {
-                        val intent = Intent(this, CoreVpnService::class.java).apply {
-                            action = CoreVpnService.ACTION_STOP
-                        }
-                        startService(intent)
-                        result.success(null)
-                    }
-
-                    else -> result.notImplemented()
-                }
-            }
-    }
-
-    @Deprecated("Deprecated in Java")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQ_VPN_PREPARE) {
-            pendingPrepareResult?.success(resultCode == Activity.RESULT_OK)
-            pendingPrepareResult = null
+    private val prepareVpnLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val granted = result.resultCode == Activity.RESULT_OK
+            onPrepareFinished?.invoke(granted)
+            onPrepareFinished = null
         }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+    }
+
+    fun prepareVpn(onResult: (Boolean) -> Unit) {
+        val intent = VpnService.prepare(this)
+        if (intent == null) {
+            onResult(true)
+            return
+        }
+        if (onPrepareFinished != null) {
+            onResult(false)
+            return
+        }
+        onPrepareFinished = onResult
+        prepareVpnLauncher.launch(intent)
+    }
+
+    fun startVpn(
+        host: String,
+        tunnelPort: Int = 7443,
+        token: String = "",
+        strategy: String = "split_hello",
+        splitPos: Int = 2,
+        dropQuic: Boolean = true
+    ) {
+        if (host.isBlank()) return
+
+        val intent = Intent(this, CoreVpnService::class.java).apply {
+            action = CoreVpnService.ACTION_START
+            putExtra(CoreVpnService.EXTRA_SERVER_HOST, host)
+            putExtra(CoreVpnService.EXTRA_TUNNEL_PORT, tunnelPort)
+            putExtra(CoreVpnService.EXTRA_TOKEN, token)
+            putExtra(CoreVpnService.EXTRA_STRATEGY, strategy)
+            putExtra(CoreVpnService.EXTRA_SPLIT_POS, splitPos)
+            putExtra(CoreVpnService.EXTRA_DROP_QUIC, dropQuic)
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(intent)
+        } else {
+            startService(intent)
+        }
+    }
+
+    fun stopVpn() {
+        val intent = Intent(this, CoreVpnService::class.java).apply {
+            action = CoreVpnService.ACTION_STOP
+        }
+        startService(intent)
     }
 }
